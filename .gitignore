@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+oblozenie.db
+*.db
+build/
+dist/
+*.spec
