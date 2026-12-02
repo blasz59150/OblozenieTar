@@ -1,0 +1,48 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Validate source and template
+        run: |
+          python -m py_compile main.py
+          python -c "from openpyxl import load_workbook; w=load_workbook('template/Obłożenie_TAR_2026.12.04-06.xlsx'); print('Template OK:', w.sheetnames)"
+
+      - name: Build portable Windows folder
+        run: |
+          pyinstaller --noconfirm --clean --windowed --onedir --name OblozenieTar --add-data "template;template" main.py
+
+      - name: Package ZIP
+        run: |
+          Compress-Archive -Path "dist/OblozenieTar/*" -DestinationPath "OblozenieTar-Windows.zip" -Force
+
+      - name: Upload app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OblozenieTar-Windows
+          path: OblozenieTar-Windows.zip
+          if-no-files-found: error
+          retention-days: 30
